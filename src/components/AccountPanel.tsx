@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { PLANS, formatPrice } from "@/lib/plans";
 import type { PublicUser } from "@/lib/auth";
+import DeleteAccount from "@/components/DeleteAccount";
+import { isNativeApp, openInBrowser, unregisterPush } from "@/lib/native";
 
 export default function AccountPanel() {
   const router = useRouter();
@@ -30,11 +32,13 @@ export default function AccountPanel() {
   async function openPortal() {
     const res = await fetch("/api/billing/portal", { method: "POST" });
     const data = await res.json().catch(() => ({}));
-    if (data.url) window.location.assign(data.url);
+    if (data.url && isNativeApp()) await openInBrowser(data.url, () => window.location.reload());
+    else if (data.url) window.location.assign(data.url);
     else setError(data.error ?? "Couldn't open billing.");
   }
 
   async function signOut() {
+    await unregisterPush();
     await fetch("/api/auth/signout", { method: "POST" });
     router.push("/");
   }
@@ -44,7 +48,7 @@ export default function AccountPanel() {
   const pct = Math.min(100, Math.round((user.usedToday / user.dailyLimit) * 100));
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
+    <main className="mx-auto max-w-2xl px-4 pb-12 pt-6 sm:px-6">
       <h1 className="text-3xl font-semibold">Your account</h1>
       <p className="mt-1 text-muted">
         {user.name} · {user.email}
@@ -110,6 +114,8 @@ export default function AccountPanel() {
           Sign out
         </button>
       </div>
+
+      <DeleteAccount paid={user.plan !== "free" && !!user.subscriptionStatus && user.subscriptionStatus !== "canceled"} />
     </main>
   );
 }

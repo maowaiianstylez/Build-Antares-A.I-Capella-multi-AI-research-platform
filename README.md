@@ -100,6 +100,15 @@ In every mode, if the chosen model fails before it says anything, Rehua Auto mov
 
 **Rehua persona:** who Rehua is and how it speaks live in `src/lib/persona.ts`, and are sent to whichever model answers, so the brand doesn't depend on a vendor. The chat API takes an optional `surface` (`chat`, `voice`, `vehicle`, `wearable`, `tv`, `home`) that adjusts the speaking style for the device.
 
+## Phone and tablet apps
+
+The iPhone, iPad and Android apps live in `ios/` and `android/` (Capacitor). They load this site and add push
+notifications, native speech recognition, the share sheet and haptics. Building, signing and the server
+variables they use (`SUPPORT_EMAIL`, push keys) are in [docs/MOBILE_APPS.md](docs/MOBILE_APPS.md).
+
+Store requirements that are part of the website: account deletion on `/account`, a Report button under every
+answer, and the `/privacy`, `/terms` and `/support` pages.
+
 ## Turning on payments (Stripe)
 
 1. Create a Stripe account and copy the **secret key** (start with test mode, `sk_test_...`) into `STRIPE_SECRET_KEY`.
