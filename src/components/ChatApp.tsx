@@ -314,11 +314,14 @@ export default function ChatApp() {
             🔗 Link another device
           </button>
           <InstallButton className="mt-2" />
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <Link href="/plugins" className="rounded-xl px-3 py-2 text-center text-sm text-muted hover:bg-surface-2 hover:text-foreground">
+          <div className="mt-2 grid grid-cols-3 gap-1">
+            <Link href="/shield" className="whitespace-nowrap rounded-xl px-1 py-2 text-center text-[13px] text-muted hover:bg-surface-2 hover:text-foreground">
+              🛡️ Shield
+            </Link>
+            <Link href="/plugins" className="whitespace-nowrap rounded-xl px-1 py-2 text-center text-[13px] text-muted hover:bg-surface-2 hover:text-foreground">
               🧩 Plugins
             </Link>
-            <Link href="/settings" className="rounded-xl px-3 py-2 text-center text-sm text-muted hover:bg-surface-2 hover:text-foreground">
+            <Link href="/settings" className="whitespace-nowrap rounded-xl px-1 py-2 text-center text-[13px] text-muted hover:bg-surface-2 hover:text-foreground">
               ⚙️ Settings
             </Link>
           </div>
