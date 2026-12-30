@@ -98,7 +98,20 @@ REHUA_LLM_MODEL=gpt-oss:20b
 
 In every mode, if the chosen model fails before it says anything, Rehua Auto moves to the next candidate (up to three). `REHUA_LLM_REGION` (default `US`) tells users where the self-hosted model runs.
 
-**Rehua persona:** who Rehua is and how it speaks live in `src/lib/persona.ts`, and are sent to whichever model answers, so the brand doesn't depend on a vendor. The chat API takes an optional `surface` (`chat`, `voice`, `vehicle`, `wearable`, `tv`, `home`) that adjusts the speaking style for the device.
+**Rehua persona:** who Rehua is and how it speaks live in `src/editions/capella.ts`, and are sent to whichever model answers, so the brand doesn't depend on a vendor. The chat API takes an optional `surface` (`chat`, `voice`, `vehicle`, `wearable`, `tv`, `home`) that adjusts the speaking style for the device.
+
+`independent` is the end state for every edition: once Rehua's own models are good enough, Capella runs with `REHUA_MODE=independent` and no outside AI is called.
+
+## The Antares core
+
+The Antares core (`src/core`) is the one AI brain every Rehua product plugs into. A product is an *edition* (`src/editions`): it describes who the AI is (persona and speaking styles per device) and what it is allowed to do (policy). The core does the rest: choosing a model, falling back when one fails, Deep Dive research, and an audit trail. See [`src/core/README.md`](src/core/README.md) for the plug-in contract.
+
+| Edition | What it is | Models it may use |
+|---|---|---|
+| Capella (`src/editions/capella.ts`) | Consumer research and results app (this website and the phone apps) | Follows `REHUA_MODE`: partners plus Rehua's own model, or Rehua's own model only |
+| Scorpius (`src/editions/scorpius.ts`) | Government and defense line. Rules only for now: not wired to any page or API, never shown in Capella | Its own model only (`SCORPIUS_LLM_URL`, falling back to `REHUA_LLM_URL`), US-hosted, no web search, advisory only, every request audited |
+
+Scorpius's own model is set like Capella's: `SCORPIUS_LLM_URL`, `SCORPIUS_LLM_API_KEY`, `SCORPIUS_LLM_MODEL` (default `scorpius-1`) and `SCORPIUS_LLM_REGION` (default `US`). Capella can never use it.
 
 ## Phone and tablet apps
 
@@ -160,8 +173,9 @@ Before relying on the email breach check at scale, add email verification (sign-
 | `src/app/page.tsx` | Marketing site |
 | `src/components/ChatApp.tsx` | Chat UI, polling sync, device-link dialog |
 | `src/app/api/chat/route.ts` | Streams replies (NDJSON) and mirrors them into storage for other devices |
-| `src/lib/antares.ts` | Rehua engine: single-model chat, the Deep Dive pipeline, demo mode |
-| `src/lib/providers.ts` | Provider registry and calls for ChatGPT, Gemini, Grok, DeepSeek |
+| `src/core/` | The Antares core: model routing and fallback, Deep Dive, audit trail, provider registry (`providers.ts`) |
+| `src/editions/` | Products on the core: Capella (with its demo mode) and Scorpius |
+| `src/lib/antares.ts` | Capella's connection to the core, used by the chat API |
 | `src/lib/db.ts` | Postgres connection and schema (created automatically) |
 | `src/lib/store.ts` | Conversations and messages |
 | `src/lib/auth.ts` | Accounts, sessions, daily usage, device sign-in codes |

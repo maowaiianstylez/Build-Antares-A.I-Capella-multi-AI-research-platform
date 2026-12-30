@@ -8,7 +8,7 @@
 // - Shield never files a report. It prepares a summary the user can copy, and links to the
 //   official FTC and FBI IC3 forms, where the user files it themselves.
 import Anthropic from "@anthropic-ai/sdk";
-import { askCompatible, availableProviders, providerInfo, type ProviderId } from "./providers";
+import { askCompatible, availableProviders, providerInfo, type ProviderId } from "@/core/providers";
 
 export type ThreatLevel = "low" | "medium" | "high";
 

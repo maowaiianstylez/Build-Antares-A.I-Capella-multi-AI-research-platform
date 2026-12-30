@@ -1,6 +1,6 @@
 import { runAntares, type Mode, type ModelChoice } from "@/lib/antares";
-import { isSurface } from "@/lib/persona";
-import { isProviderId } from "@/lib/providers";
+import { isProviderId } from "@/core";
+import { capella } from "@/editions/capella";
 import { consumeMessage, currentUser } from "@/lib/auth";
 import { DEEP_DIVE_COST, PLANS } from "@/lib/plans";
 import { notifyUser } from "@/lib/push";
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   const mode: Mode = body?.mode === "research" ? "research" : "chat";
   const choice: ModelChoice = isProviderId(body?.model) ? body.model : "auto";
   // Which device Rehua is speaking on (chat, voice, vehicle, wearable, tv, home); tunes its style.
-  const surface = isSurface(body?.surface) ? body.surface : "chat";
+  const surface = capella.isSurface(body?.surface) ? body.surface : "chat";
 
   if (mode === "research" && !plan.research) {
     return Response.json(

@@ -1,6 +1,6 @@
 // Rehua Auto: picks which AI answers a chat message based on what kind of task it is.
 // Rules are deliberately simple and readable; tune them as real usage data comes in.
-import { rehuaMode, type ProviderId } from "./providers";
+import type { ProviderId, RehuaMode } from "./providers";
 
 export type Task = "long document" | "current events" | "coding" | "math" | "writing" | "humor" | "general";
 
@@ -45,10 +45,10 @@ const unique = (ids: ProviderId[]) => [...new Set(ids)];
  * The providers to try for a message, best first. In "hybrid" mode Rehua's own model is the
  * last resort; in "rehua-first" and "independent" modes it always goes first.
  */
-export function routeTask(text: string): { task: Task; prefer: ProviderId[] } {
+export function routeTask(text: string, mode: RehuaMode): { task: Task; prefer: ProviderId[] } {
   const rule = RULES.find((r) => r.test(text));
   const task = rule?.task ?? "general";
   const partners = [...(rule?.prefer ?? []), ...GENERAL];
-  const prefer = rehuaMode() === "hybrid" ? [...partners, "rehua" as const] : ["rehua" as const, ...partners];
+  const prefer = mode === "hybrid" ? [...partners, "rehua" as const] : ["rehua" as const, ...partners];
   return { task, prefer: unique(prefer) };
 }
