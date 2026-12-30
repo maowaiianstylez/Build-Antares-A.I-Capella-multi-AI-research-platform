@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { SESSION_COOKIE, checkPassword, currentUser, deleteUserAccount, toPublicUser } from "@/lib/auth";
 import { hasApiKey } from "@/lib/antares";
 import { ACTIVE_STATUSES, billingEnabled, stripe } from "@/lib/billing";
-import { availableProviders } from "@/lib/providers";
+import { capella } from "@/editions/capella";
 import { clientIp, tooManyAttempts } from "@/lib/rate-limit";
 
 export async function GET() {
@@ -12,7 +12,7 @@ export async function GET() {
     user: toPublicUser(user),
     live: hasApiKey(),
     billing: billingEnabled(),
-    providers: availableProviders().map(({ id, name, company, region }) => ({ id, name, company, region })),
+    providers: capella.providers().map(({ id, name, company, region }) => ({ id, name, company, region })),
   });
 }
 

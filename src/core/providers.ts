@@ -1,15 +1,15 @@
-// The AI models Rehua can run on. This is the one place that knows about vendors.
+// The AI models the Antares core can run on. This is the one place that knows about vendors.
 //
 // - "rehua" is Rehua's own model: any self-hosted server that speaks the OpenAI-compatible
 //   chat API (vLLM, Ollama, llama.cpp, NVIDIA NIM, a cloud GPU host...). Point REHUA_LLM_URL
 //   at it and it is plugged in, no code change.
-// - Claude is called through the Anthropic SDK in antares.ts (it also does web search).
+// - Claude is called through the Anthropic SDK in claude.ts (it also does web search).
 // - The other partners publish OpenAI-compatible endpoints, so one client covers them.
 //
 // REHUA_MODE decides how independent Rehua runs (see rehuaMode() below).
 import OpenAI from "openai";
 
-export type ProviderId = "rehua" | "claude" | "openai" | "gemini" | "grok" | "deepseek" | "kimi";
+export type ProviderId = "rehua" | "scorpius" | "claude" | "openai" | "gemini" | "grok" | "deepseek" | "kimi";
 
 /** How Rehua talks to a provider. */
 export type ProviderKind = "self-hosted" | "anthropic" | "openai-compatible";
@@ -36,6 +36,8 @@ type ProviderConfig = {
   regionEnv?: string;
   /** Core providers sit on the Deep Dive panel by default; the rest join only via DEEP_DIVE_PANEL. */
   core: boolean;
+  /** Set when the model belongs to one edition only (e.g. Scorpius's own model); no other edition may use it. */
+  dedicatedTo?: string;
 };
 
 const CONFIG: ProviderConfig[] = [
@@ -54,6 +56,23 @@ const CONFIG: ProviderConfig[] = [
     region: "US",
     regionEnv: "REHUA_LLM_REGION",
     core: true,
+  },
+  {
+    // Scorpius's own model, on its own server, kept apart from the consumer model so defense
+    // data and tuning never mix with Capella's. Only the Scorpius edition can use it.
+    id: "scorpius",
+    name: "Scorpius",
+    company: "Rehua A.I Systems",
+    kind: "self-hosted",
+    enabledEnv: "SCORPIUS_LLM_URL",
+    apiKeyEnv: "SCORPIUS_LLM_API_KEY",
+    modelEnv: ["SCORPIUS_LLM_MODEL"],
+    defaultModel: "scorpius-1",
+    baseUrlEnv: "SCORPIUS_LLM_URL",
+    region: "US",
+    regionEnv: "SCORPIUS_LLM_REGION",
+    core: false,
+    dedicatedTo: "scorpius",
   },
   {
     id: "claude",
@@ -153,6 +172,7 @@ export type ProviderInfo = {
   kind: ProviderKind;
   model: string;
   region: string;
+  dedicatedTo?: string;
 };
 
 const env = (name?: string) => (name ? process.env[name]?.trim() || undefined : undefined);
@@ -164,33 +184,32 @@ const info = (c: ProviderConfig): ProviderInfo => ({
   kind: c.kind,
   model: c.modelEnv.map((n) => env(n)).find(Boolean) ?? c.defaultModel,
   region: env(c.regionEnv) ?? c.region,
+  ...(c.dedicatedTo && { dedicatedTo: c.dedicatedTo }),
 });
 
 const isConnected = (c: ProviderConfig) => Boolean(env(c.enabledEnv));
 
 /** In independent mode, only Rehua's own (self-hosted) models count as connected. */
-const allowed = (c: ProviderConfig) => rehuaMode() !== "independent" || c.kind === "self-hosted";
+const allowed = (c: ProviderConfig, mode: RehuaMode) => mode !== "independent" || c.kind === "self-hosted";
 
 export const isProviderId = (v: unknown): v is ProviderId => CONFIG.some((c) => c.id === v);
 
 export const providerInfo = (id: ProviderId) => info(CONFIG.find((c) => c.id === id)!);
 
-/** Providers connected on this server (and allowed by REHUA_MODE). */
-export const availableProviders = (): ProviderInfo[] =>
-  CONFIG.filter((c) => isConnected(c) && allowed(c)).map(info);
-
-export const isAvailable = (id: ProviderId) => availableProviders().some((p) => p.id === id);
+/** Providers connected on this server and allowed by the independence mode (REHUA_MODE by default). */
+export const availableProviders = (mode: RehuaMode = rehuaMode()): ProviderInfo[] =>
+  CONFIG.filter((c) => isConnected(c) && allowed(c, mode)).map(info);
 
 /**
  * Deep Dive panel: the core providers that are connected, unless DEEP_DIVE_PANEL lists the members
  * explicitly (e.g. "rehua,claude,openai,gemini,grok,deepseek,kimi").
  */
-export function panelProviders(): ProviderInfo[] {
+export function panelProviders(mode: RehuaMode = rehuaMode()): ProviderInfo[] {
   const listed = (process.env.DEEP_DIVE_PANEL ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  return CONFIG.filter((c) => isConnected(c) && allowed(c))
+  return CONFIG.filter((c) => isConnected(c) && allowed(c, mode))
     .filter((c) => (listed.length ? listed.includes(c.id) : c.core))
     .map(info);
 }
